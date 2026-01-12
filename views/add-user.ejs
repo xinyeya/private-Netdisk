@@ -1,0 +1,56 @@
+<%- include('header', { user: user, role: typeof role !== 'undefined' ? role : null }) %>
+
+<div class="auth-box">
+    <h2 style="text-align: center; margin-bottom: 20px;">添加新用户</h2>
+    <% if (error) { %>
+        <div class="layui-alert layui-bg-red" style="padding: 10px; margin-bottom: 10px; border-radius: 4px; color: #fff;">
+            <%= error %>
+        </div>
+    <% } %>
+    <% if (success) { %>
+        <div class="layui-alert layui-bg-green" style="padding: 10px; margin-bottom: 10px; border-radius: 4px; color: #fff;">
+            <%= success %>
+        </div>
+    <% } %>
+    <form class="layui-form" action="/auth/add-user" method="POST">
+        <div class="layui-form-item">
+            <label class="layui-form-label">用户名</label>
+            <div class="layui-input-block">
+                <input type="text" name="username" required  lay-verify="required" placeholder="请输入新用户名" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">密码</label>
+            <div class="layui-input-block" style="position: relative;">
+                <input type="password" name="password" id="password" required lay-verify="required" placeholder="请输入密码" autocomplete="off" class="layui-input" style="padding-right: 30px;">
+                <i class="layui-icon layui-icon-password" id="toggle-password" style="position: absolute; right: 10px; top: 10px; cursor: pointer; color: #999;"></i>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button class="layui-btn layui-btn-fluid" lay-submit lay-filter="formDemo">添加用户</button>
+            </div>
+        </div>
+        <div style="text-align: center; margin-top: 10px;">
+            <a href="/" class="layui-btn layui-btn-primary layui-btn-fluid">返回首页</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    layui.use(['jquery'], function(){
+        var $ = layui.jquery;
+        $('#toggle-password').on('click', function(){
+            var input = $('#password');
+            if(input.attr('type') === 'password'){
+                input.attr('type', 'text');
+                $(this).removeClass('layui-icon-password').addClass('layui-icon-read');
+            } else {
+                input.attr('type', 'password');
+                $(this).removeClass('layui-icon-read').addClass('layui-icon-password');
+            }
+        });
+    });
+</script>
+
+<%- include('footer') %>

@@ -1,0 +1,75 @@
+<%- include('header', { user: user, role: role }) %>
+
+<div class="layui-card">
+    <div class="layui-card-header">
+        用户管理
+        <div style="float: right;">
+            <a href="/auth/add-user" class="layui-btn layui-btn-sm">添加用户</a>
+        </div>
+    </div>
+    <div class="layui-card-body">
+        <table class="layui-table">
+            <thead>
+                <tr>
+                    <th>用户名</th>
+                    <th>角色</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr> 
+            </thead>
+            <tbody>
+                <% if (users.length === 0) { %>
+                    <tr><td colspan="4" style="text-align: center;">暂无用户</td></tr>
+                <% } else { %>
+                    <% users.forEach(function(u) { %>
+                        <tr>
+                            <td><%= u.username %></td>
+                            <td>
+                                <% if (u.role === 'admin') { %>
+                                    <span class="layui-badge layui-bg-blue">管理员</span>
+                                <% } else { %>
+                                    <span class="layui-badge-rim">普通用户</span>
+                                <% } %>
+                            </td>
+                            <td><%= u.created_at.toLocaleString() %></td>
+                            <td>
+                                <% if (u.username !== user) { %>
+                                    <button class="layui-btn layui-btn-danger layui-btn-xs btn-delete-user" data-id="<%= u._id %>" data-name="<%= u.username %>">删除</button>
+                                <% } else { %>
+                                    <span class="layui-badge layui-bg-gray">当前账号</span>
+                                <% } %>
+                            </td>
+                        </tr>
+                    <% }); %>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    layui.use(['layer', 'jquery'], function(){
+        var layer = layui.layer;
+        var $ = layui.jquery;
+        
+        // 删除用户
+        $('.btn-delete-user').on('click', function(){
+            var id = $(this).data('id');
+            var name = $(this).data('name');
+            layer.confirm('确定删除用户 [' + name + '] 吗？<br><span style="color:red">注意：删除用户将同时删除该用户上传的所有文件！</span>', {title:'删除用户确认', icon: 3}, function(index){
+                $.post('/auth/users/delete/' + id, function(res){
+                    if(res.success){
+                        layer.msg('用户已删除', {icon: 1, time: 1000}, function(){
+                            location.reload();
+                        });
+                    } else {
+                        layer.msg(res.message || '删除失败', {icon: 2});
+                    }
+                });
+                layer.close(index);
+            });
+        });
+    });
+</script>
+
+<%- include('footer') %>

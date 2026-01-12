@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简易网盘</title>
+    <!-- Layui CSS (本地) -->
+    <link href="/layui/css/layui.css" rel="stylesheet">
+    <!-- Layui JS (本地) -->
+    <script src="/layui/layui.js"></script>
+    <style>
+        body { background-color: #f2f2f2; }
+        .container { margin-top: 50px; max-width: 1000px; margin-left: auto; margin-right: auto; padding: 20px; background: #fff; border-radius: 4px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .auth-box { max-width: 400px; margin: 100px auto; background: #fff; padding: 30px; border-radius: 4px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .file-list { margin-top: 20px; }
+    </style>
+</head>
+<body>
+<div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+        <div class="layui-logo layui-hide-xs layui-bg-black"><a href="/" style="color: white;">简易网盘</a></div>
+        <ul class="layui-nav layui-layout-right">
+            <% if (typeof user !== 'undefined' && user) { %>
+                <!-- 检查是否为管理员，role 变量需要在渲染时传入 -->
+                <% if (typeof role !== 'undefined' && role === 'admin') { %>
+                    <li class="layui-nav-item">
+                        <a href="/auth/users"><i class="layui-icon layui-icon-user"></i> 用户管理</a>
+                    </li>
+                    <li class="layui-nav-item">
+                        <a href="/auth/add-user"><i class="layui-icon layui-icon-add-1"></i> 添加用户</a>
+                    </li>
+                <% } %>
+                <li class="layui-nav-item layui-hide layui-show-md-inline-block">
+                    <a href="javascript:;">
+                        <img src="/layui/font/iconfont.svg" class="layui-nav-img" style="display:none"> <!-- 占位防止报错，实际使用layui图标 -->
+                        <i class="layui-icon layui-icon-username" style="font-size: 20px; margin-right: 5px;"></i>
+                        <%= user %>
+                    </a>
+                    <dl class="layui-nav-child">
+                        <dd><a href="/auth/logout">退出登录</a></dd>
+                    </dl>
+                </li>
+            <% } else { %>
+                <li class="layui-nav-item"><a href="/auth/login">登录</a></li>
+                <!-- 注册功能已禁用 -->
+            <% } %>
+        </ul>
+    </div>
+</div>
+<div class="layui-container" style="margin-top: 80px;">

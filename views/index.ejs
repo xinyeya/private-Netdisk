@@ -1,0 +1,250 @@
+<%- include('header', { user: user, role: role }) %>
+
+<div class="layui-card">
+    <div class="layui-card-header">
+        我的网盘
+        <div style="float: right;">
+            <button class="layui-btn layui-btn-sm layui-btn-danger" id="batch-delete" style="display: none;">批量删除</button>
+        </div>
+    </div>
+    <div class="layui-card-body">
+        
+        <!-- 上传区域 -->
+        <div class="layui-upload-drag" id="upload-drag" style="display: block; width: 100%; box-sizing: border-box;">
+            <i class="layui-icon"></i>
+            <p>点击上传，或将文件拖拽到此处</p>
+            <div class="layui-hide" id="upload-preview">
+                <hr> <img src="" alt="上传成功后渲染" style="max-width: 100%">
+            </div>
+            <!-- 进度条 -->
+            <div class="layui-progress layui-progress-big layui-hide" id="upload-progress" lay-filter="upload-progress" style="margin-top: 20px;">
+                <div class="layui-progress-bar layui-bg-blue" lay-percent="0%"></div>
+            </div>
+        </div>
+
+        <!-- 文件列表 -->
+        <table class="layui-table" style="margin-top: 20px;">
+            <colgroup>
+                <col width="50">
+                <col>
+                <% if (role === 'admin') { %>
+                <col width="150">
+                <% } %>
+                <col width="100">
+                <col width="180">
+                <col width="180">
+                <col width="280">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th><input type="checkbox" id="check-all" lay-skin="primary"></th>
+                    <th>文件名</th>
+                    <% if (role === 'admin') { %>
+                    <th>上传者</th>
+                    <% } %>
+                    <th>大小</th>
+                    <th>上传时间</th>
+                    <th>过期时间</th>
+                    <th>操作</th>
+                </tr> 
+            </thead>
+            <tbody>
+                <% if (files.length === 0) { %>
+                    <tr><td colspan="<%= role === 'admin' ? 7 : 6 %>" style="text-align: center;">暂无文件</td></tr>
+                <% } else { %>
+                    <% files.forEach(function(file) { %>
+                        <tr>
+                            <td><input type="checkbox" class="file-check" value="<%= file._id %>"></td>
+                            <td>
+                                <i class="layui-icon layui-icon-file"></i> 
+                                <%= file.original_name %>
+                            </td>
+                            <% if (role === 'admin') { %>
+                            <td><%= file.uploader %></td>
+                            <% } %>
+                            <td><%= file.formattedSize %></td>
+                            <td><%= file.formattedDate %></td>
+                            <td>
+                                <span class="<%= file.isExpired ? 'layui-badge' : '' %>"><%= file.expireTime %></span>
+                            </td>
+                            <td>
+                                <a href="/files/download/<%= file._id %>" class="layui-btn layui-btn-xs">下载</a>
+                                <button class="layui-btn layui-btn-normal layui-btn-xs btn-share" data-id="<%= file._id %>">分享</button>
+                                <button class="layui-btn layui-btn-danger layui-btn-xs btn-delete" data-id="<%= file._id %>">删除</button>
+                                <% if (role === 'admin') { %>
+                                    <button class="layui-btn layui-btn-warm layui-btn-xs btn-extend" data-id="<%= file._id %>">延长</button>
+                                <% } %>
+                            </td>
+                        </tr>
+                    <% }); %>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    layui.use(['upload', 'layer', 'jquery', 'element'], function(){
+        var upload = layui.upload;
+        var layer = layui.layer;
+        var $ = layui.jquery;
+        var element = layui.element;
+        
+        // 拖拽上传
+        upload.render({
+            elem: '#upload-drag',
+            url: '/files/upload', // 上传接口
+            accept: 'file', // 允许上传所有类型的文件
+            progress: function(n, elem, res, index){
+                var percent = n + '%'; // 获取进度百分比
+                $('#upload-progress').removeClass('layui-hide'); // 显示进度条
+                element.progress('upload-progress', percent); // 更新进度条
+            },
+            done: function(res){
+                // 上传完毕回调
+                if(res.success){
+                    layer.msg('上传成功', {icon: 1, time: 1000}, function(){
+                        location.reload();
+                    });
+                } else {
+                    $('#upload-progress').addClass('layui-hide'); // 隐藏进度条
+                    layer.msg(res.message || '上传失败', {icon: 2});
+                }
+            },
+            error: function(){
+                // 请求异常回调
+                $('#upload-progress').addClass('layui-hide'); // 隐藏进度条
+                layer.msg('上传请求异常', {icon: 2});
+            }
+        });
+
+        // 删除文件
+        $('.btn-delete').on('click', function(){
+            var id = $(this).data('id');
+            layer.confirm('确定删除该文件吗？此操作将永久删除文件！', {title:'删除确认'}, function(index){
+                $.post('/files/delete/' + id, function(res){
+                    if(res.success){
+                        layer.msg('删除成功', {icon: 1, time: 1000}, function(){
+                            location.reload();
+                        });
+                    } else {
+                        layer.msg(res.message || '删除失败', {icon: 2});
+                    }
+                });
+                layer.close(index);
+            });
+        });
+
+        // 延长过期时间 (仅管理员)
+        $('.btn-extend').on('click', function(){
+            var id = $(this).data('id');
+            layer.prompt({
+                title: '延长过期时间 (小时)',
+                value: 24 // 默认延长24小时
+            }, function(value, index, elem){
+                var hours = parseInt(value);
+                if (isNaN(hours) || hours <= 0) {
+                    layer.msg('请输入有效的小时数', {icon: 2});
+                    return;
+                }
+                
+                $.post('/files/extend/' + id, { hours: hours }, function(res){
+                    if(res.success){
+                        layer.msg('操作成功，新过期时间：' + res.new_expire_at, {icon: 1, time: 2000}, function(){
+                            location.reload();
+                        });
+                    } else {
+                        layer.msg(res.message || '操作失败', {icon: 2});
+                    }
+                });
+                layer.close(index);
+            });
+        });
+
+        // 全选/取消全选
+        $('#check-all').on('change', function() {
+            var checked = $(this).prop('checked');
+            $('.file-check').prop('checked', checked);
+            updateBatchDeleteBtn();
+        });
+
+        // 单个选择变化
+        $(document).on('change', '.file-check', function() {
+            var allChecked = $('.file-check:checked').length === $('.file-check').length;
+            $('#check-all').prop('checked', allChecked);
+            updateBatchDeleteBtn();
+        });
+
+        // 更新批量删除按钮显示状态
+        function updateBatchDeleteBtn() {
+            if ($('.file-check:checked').length > 0) {
+                $('#batch-delete').show();
+            } else {
+                $('#batch-delete').hide();
+            }
+        }
+
+        // 批量删除操作
+        $('#batch-delete').on('click', function() {
+            var ids = [];
+            $('.file-check:checked').each(function() {
+                ids.push($(this).val());
+            });
+
+            if (ids.length === 0) return;
+
+            layer.confirm('确定要删除选中的 ' + ids.length + ' 个文件吗？此操作不可恢复！', {title:'批量删除确认', icon: 3}, function(index) {
+                $.ajax({
+                    url: '/files/batch-delete',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ ids: ids }),
+                    success: function(res) {
+                        if (res.success) {
+                            layer.msg('成功删除 ' + res.count + ' 个文件', {icon: 1, time: 1000}, function() {
+                                location.reload();
+                            });
+                        } else {
+                            layer.msg(res.message || '批量删除失败', {icon: 2});
+                        }
+                    },
+                    error: function() {
+                        layer.msg('请求失败', {icon: 2});
+                    }
+                });
+                layer.close(index);
+            });
+        });
+
+        // 分享文件
+        $('.btn-share').on('click', function(){
+            var id = $(this).data('id');
+            $.post('/files/share/' + id, function(res){
+                if(res.success){
+                    layer.open({
+                        type: 1,
+                        title: '分享链接',
+                        content: '<div style="padding: 20px;">' +
+                                 '<input type="text" class="layui-input" value="' + res.link + '" id="share-link">' +
+                                 '<div style="margin-top: 10px; text-align: right;">' + 
+                                 '<button class="layui-btn layui-btn-sm" onclick="copyLink()">复制链接</button>' +
+                                 '</div>' +
+                                 '</div>',
+                        area: ['400px', '200px']
+                    });
+                } else {
+                    layer.msg(res.message || '分享失败', {icon: 2});
+                }
+            });
+        });
+
+        window.copyLink = function() {
+            var input = document.getElementById("share-link");
+            input.select();
+            document.execCommand("copy");
+            layer.msg('已复制到剪贴板', {icon: 1});
+        }
+    });
+</script>
+
+<%- include('footer') %>

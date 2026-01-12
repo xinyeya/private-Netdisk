@@ -1,0 +1,47 @@
+<%- include('header', { user: null }) %>
+
+<div class="layui-container">
+    <div class="layui-row">
+        <div class="layui-col-xs12 layui-col-sm8 layui-col-md6 layui-col-md-offset3 layui-col-sm-offset2">
+            <div class="layui-card" style="margin-top: 50px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                <div class="layui-card-header" style="text-align: center; font-size: 16px; font-weight: bold;">文件分享</div>
+                <div class="layui-card-body" style="text-align: center; padding: 40px 20px;">
+                    
+                    <div style="margin-bottom: 20px;">
+                        <i class="layui-icon layui-icon-file" style="font-size: 80px; color: #1E9FFF;"></i>
+                    </div>
+                    
+                    <h3 style="margin-bottom: 15px; word-break: break-all; font-weight: 500;"><%= share.original_name %></h3>
+                    
+                    <div style="color: #999; font-size: 14px; margin-bottom: 30px;">
+                        <p style="margin-bottom: 5px;">文件大小：<%= formattedSize %></p>
+                        <p style="margin-bottom: 5px;">分享者：<%= share.sharer %></p>
+                        <p style="margin-bottom: 5px;">上传时间：<%= share.file_date %></p>
+                        <p>过期时间：
+                            <% if (share.is_expired) { %>
+                                <span style="color: red;"><%= share.expire_date %></span>
+                            <% } else { %>
+                                <span><%= share.expire_date %></span>
+                            <% } %>
+                        </p>
+                    </div>
+                    
+                    <div>
+                        <% if (share.is_expired) { %>
+                            <button class="layui-btn layui-btn-lg layui-btn-disabled layui-btn-fluid" disabled>
+                                <i class="layui-icon layui-icon-close-fill"></i> 文件已过期
+                            </button>
+                        <% } else { %>
+                            <a href="/files/s/download/<%= share.id %>" class="layui-btn layui-btn-lg layui-btn-normal layui-btn-fluid">
+                                <i class="layui-icon layui-icon-download-circle"></i> 立即下载
+                            </a>
+                        <% } %>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('footer') %>
